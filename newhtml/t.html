@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel — Working Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14; --panel:#11151D; --panel-2:#161B25; --line:#222834;
+    --text:#E8EAED; --text-dim:#7C8595;
+    --amber:#FFB020; --blue:#4D9FFF; --red:#FF4757; --green:#4ADE80;
+    --mono:'IBM Plex Mono', monospace; --sans:'Manrope', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:#05060A; font-family:var(--sans); color:var(--text);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding:36px 16px 50px;
+  }
+  .banner{
+    width:100%; max-width:420px; margin-bottom:18px; padding:12px 16px;
+    background:rgba(255,176,32,0.1); border:1px solid rgba(255,176,32,0.35);
+    border-radius:12px; font-family:var(--mono); font-size:11.5px; color:var(--amber);
+    text-align:center; line-height:1.6; display:none;
+  }
+  .banner.show{display:block;}
+
+  .phone{
+    width:380px; max-width:94vw; height:720px; background:#000; border-radius:48px; padding:12px;
+    box-shadow:0 30px 70px -15px rgba(0,0,0,0.75), 0 0 0 1px #1a1d24;
+    position:relative;
+  }
+  .screen{
+    width:100%; height:100%; background:var(--bg); border-radius:38px;
+    overflow:hidden; position:relative; display:flex; flex-direction:column;
+  }
+  .notch{position:absolute; top:0; left:50%; transform:translateX(-50%); width:120px; height:24px; background:#000; border-radius:0 0 16px 16px; z-index:50;}
+  .statusbar{display:flex; justify-content:space-between; align-items:center; padding:16px 22px 2px; font-family:var(--mono); font-size:11px; color:var(--text-dim); flex-shrink:0;}
+
+  .content{flex:1; overflow-y:auto; padding-bottom:8px;}
+  .content::-webkit-scrollbar{display:none;}
+
+  .tabbar{display:flex; border-top:1px solid var(--line); background:var(--panel); flex-shrink:0; padding:8px 6px 14px;}
+  .tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 0; cursor:pointer; color:var(--text-dim); transition:color 0.2s ease;}
+  .tab.active{color:var(--amber);}
+  .tab-icon{width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:15px;}
+  .tab-label{font-family:var(--mono); font-size:9.5px; letter-spacing:0.04em; text-transform:uppercase;}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .app-header{padding:18px 20px 8px;}
+  .eyebrow{font-family:var(--mono); font-size:10.5px; letter-spacing:0.12em; color:var(--text-dim); text-transform:uppercase;}
+  .h1{font-size:20px; font-weight:800; margin-top:3px; letter-spacing:-0.01em;}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:8px 20px;}
+  .row-data{display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--line); font-family:var(--mono); font-size:11px; gap:10px;}
+  .row-data:last-child{border-bottom:none;}
+  .row-data .k{color:var(--text-dim); flex-shrink:0;}
+  .row-data .v{color:var(--text); text-align:right; word-break:break-word;}
+
+  /* ---------- Registration ---------- */
+  .login-mark{width:60px; height:60px; border-radius:17px; margin:18px auto 0; background:var(--panel-2); border:1px solid var(--line); display:flex; align-items:center; justify-content:center;}
+  .login-ring-sm{width:28px; height:28px; border-radius:50%; border:2px solid var(--amber); display:flex; align-items:center; justify-content:center;}
+  .login-dot-sm{width:7px; height:7px; border-radius:50%; background:var(--amber); box-shadow:0 0 10px 2px rgba(255,176,32,0.5);}
+
+  .field-label{font-family:var(--mono); font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.05em; margin:14px 20px 6px;}
+  .field-input{
+    display:block; width:calc(100% - 40px); margin:0 20px;
+    padding:13px 14px; border-radius:12px;
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    font-family:var(--sans); font-size:14px; outline:none;
+  }
+  .field-input:focus{border-color:var(--blue);}
+  .field-input::placeholder{color:var(--text-dim);}
+
+  .btn{
+    display:block; width:calc(100% - 40px); text-align:center; cursor:pointer; user-select:none;
+    font-family:var(--sans); font-weight:700; font-size:14px; padding:13px; border-radius:14px; border:none;
+    margin:16px 20px 0; transition:transform 0.12s ease, filter 0.12s ease;
+  }
+  .btn:active{transform:scale(0.97); filter:brightness(0.92);}
+  .btn:disabled{opacity:0.5; cursor:not-allowed;}
+  .btn-primary{background:var(--amber); color:#1A1100;}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--text);}
+  .btn-danger{background:var(--red); color:#fff;}
+  .btn-safe{background:var(--panel-2); color:var(--text); border:1px solid var(--line);}
+
+  .error-text{margin:8px 20px 0; font-family:var(--mono); font-size:11.5px; color:var(--red);}
+  .footer-note{padding:12px 20px 4px; font-family:var(--mono); font-size:9.5px; color:var(--text-dim); text-align:center; line-height:1.5;}
+
+  /* ---------- Dashboard ---------- */
+  .status-banner{
+    margin:10px 20px; padding:16px; border-radius:18px;
+    background:linear-gradient(135deg, rgba(255,176,32,0.12), rgba(255,176,32,0.03));
+    border:1px solid rgba(255,176,32,0.35);
+    display:flex; align-items:center; gap:12px;
+  }
+  .status-banner.stolen{
+    background:linear-gradient(135deg, rgba(255,71,87,0.14), rgba(255,71,87,0.04));
+    border-color:rgba(255,71,87,0.4);
+  }
+  .pulse-dot{width:11px; height:11px; border-radius:50%; background:var(--amber); flex-shrink:0; box-shadow:0 0 0 0 rgba(255,176,32,0.5); animation:dotpulse2 2.4s infinite;}
+  .status-banner.stolen .pulse-dot{background:var(--red); box-shadow:0 0 0 0 rgba(255,71,87,0.5); animation:dotpulse 1.6s infinite;}
+  @keyframes dotpulse{0%{box-shadow:0 0 0 0 rgba(255,71,87,0.5);}70%{box-shadow:0 0 0 9px rgba(255,71,87,0);}100%{box-shadow:0 0 0 0 rgba(255,71,87,0);}}
+  @keyframes dotpulse2{0%{box-shadow:0 0 0 0 rgba(255,176,32,0.5);}70%{box-shadow:0 0 0 7px rgba(255,176,32,0);}100%{box-shadow:0 0 0 0 rgba(255,176,32,0);}}
+  .status-title{font-weight:800; font-size:14.5px;}
+  .status-sub{font-family:var(--mono); font-size:10.5px; color:var(--text-dim); margin-top:2px;}
+
+  .stat-grid{display:flex; gap:10px; margin:10px 20px;}
+  .stat-box{flex:1; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px;}
+  .stat-num{font-family:var(--mono); font-size:18px; font-weight:600;}
+  .stat-lab{font-family:var(--mono); font-size:9px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.05em; margin-top:3px;}
+
+  .section-title{font-family:var(--mono); font-size:10.5px; letter-spacing:0.1em; color:var(--text-dim); text-transform:uppercase; margin:14px 20px 0;}
+
+  .quick-actions{display:flex; gap:10px; margin:10px 20px;}
+  .qbtn{
+    flex:1; padding:13px 8px; border-radius:14px; border:none; cursor:pointer;
+    font-family:var(--sans); font-weight:700; font-size:12.5px; text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    transition:transform 0.12s ease;
+  }
+  .qbtn:active{transform:scale(0.95);}
+  .qbtn-danger{background:var(--red); color:#fff;}
+  .qbtn-ghost{background:var(--panel-2); color:var(--text); border:1px solid var(--line);}
+  .qbtn-icon{font-size:16px;}
+
+  /* ---------- Capturing ---------- */
+  .feed{
+    margin:8px 20px; border-radius:16px; overflow:hidden;
+    height:220px; position:relative;
+    background:radial-gradient(circle at 30% 30%, #1c2433, transparent 55%), linear-gradient(160deg, #131826, #090B10);
+    border:1px solid var(--line);
+  }
+  .feed video{width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:block;}
+  .rec-badge{
+    position:absolute; top:10px; left:10px; z-index:5; display:flex; align-items:center; gap:6px;
+    background:rgba(0,0,0,0.5); padding:5px 10px; border-radius:100px;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:0.08em; color:#fff;
+  }
+  .rec-dot{width:7px; height:7px; border-radius:50%; background:var(--red); animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0.2;}}
+  .crosshair{
+    position:absolute; top:50%; left:50%; width:84px; height:84px; transform:translate(-50%,-50%);
+    border:1.5px solid rgba(77,159,255,0.6); border-radius:10px; z-index:5; pointer-events:none;
+  }
+  .crosshair::before,.crosshair::after{content:''; position:absolute; background:var(--blue);}
+  .crosshair::before{width:10px; height:1.5px; top:-1px; left:-1px;}
+  .crosshair::after{width:1.5px; height:10px; top:-1px; left:-1px;}
+
+  /* ---------- Evidence ---------- */
+  .evidence-photo{
+    margin:8px 20px; border-radius:16px; overflow:hidden; position:relative;
+    background:linear-gradient(160deg,#161c28,#0a0c11); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; height:200px;
+  }
+  .evidence-photo img{width:100%; height:100%; object-fit:cover; display:block;}
+  .evidence-tag{position:absolute; bottom:10px; left:10px; background:rgba(0,0,0,0.55); padding:5px 10px; border-radius:100px; font-family:var(--mono); font-size:9.5px; color:#fff;}
+
+  .timeline-item{margin:0 20px; padding:14px 0; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:flex-start; cursor:pointer;}
+  .timeline-item:last-child{border-bottom:none;}
+  .timeline-thumb{width:48px; height:48px; border-radius:12px; flex-shrink:0; background:linear-gradient(160deg, #1c2433, #0d1118); border:1px solid var(--line); overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:18px;}
+  .timeline-thumb img{width:100%; height:100%; object-fit:cover;}
+  .timeline-content{flex:1; min-width:0;}
+  .timeline-title{font-size:13px; font-weight:700;}
+  .timeline-meta{font-family:var(--mono); font-size:10px; color:var(--text-dim); margin-top:3px;}
+  .empty-state{margin:30px 20px; text-align:center; font-family:var(--mono); font-size:12px; color:var(--text-dim); line-height:1.6;}
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:12px 20px; border-radius:100px; font-family:var(--mono); font-size:12px;
+    opacity:0; transition:opacity 0.3s ease, transform 0.3s ease; z-index:200; pointer-events:none;
+    box-shadow:0 10px 30px rgba(0,0,0,0.4); white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast.green{border-color:rgba(74,222,128,0.4); color:var(--green);}
+  .toast.red{border-color:rgba(255,71,87,0.4); color:var(--red);}
+</style>
+</head>
+<body>
+
+<div class="banner" id="dbErrorBanner">IndexedDB isn&#39;t available in this browser/context — data won&#39;t persist. Try a normal browser tab instead of a private/incognito window or restricted preview.</div>
+
+<div class="phone">
+  <div class="screen">
+    <div class="notch"></div>
+    <div class="statusbar"><span id="clock">9:41</span><span>●●● <span id="connStatus">Online</span></span></div>
+
+    <div class="content" id="content">
+
+      <!-- REGISTER -->
+      <div class="view active" data-view="register">
+        <div class="login-mark"><div class="login-ring-sm"><div class="login-dot-sm"></div></div></div>
+        <div class="app-header" style="text-align:center;">
+          <div class="eyebrow">First time setup</div>
+          <div class="h1">Register this device</div>
+        </div>
+
+        <div class="field-label">Your name</div>
+        <input class="field-input" id="regName" placeholder="Rakesh" autocomplete="name" />
+
+        <div class="field-label">Device label</div>
+        <input class="field-input" id="regDevice" placeholder="My Pixel 8" autocomplete="off" />
+
+        <div class="field-label">Email (used only to identify your account locally)</div>
+        <input class="field-input" id="regEmail" type="email" placeholder="rakesh@gmail.com" autocomplete="email" />
+
+        <div class="error-text" id="regError" style="display:none;"></div>
+
+        <button class="btn btn-primary" id="registerBtn">Register device</button>
+        <div class="footer-note">Stored locally on this device in IndexedDB.<br>No server, no account creation — this is a standalone demo.</div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div class="view" data-view="dashboard">
+        <div class="app-header">
+          <div class="eyebrow" id="dashEmail">—</div>
+          <div class="h1" id="dashDeviceName">Dashboard</div>
+        </div>
+
+        <div class="status-banner" id="statusBanner">
+          <div class="pulse-dot"></div>
+          <div>
+            <div class="status-title" id="statusTitle">Device is safe</div>
+            <div class="status-sub" id="statusSub">No alerts yet</div>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-num" id="alertCountStat">0</div><div class="stat-lab">Evidence items</div></div>
+          <div class="stat-box"><div class="stat-num" id="lastCaptureStat">—</div><div class="stat-lab">Last capture</div></div>
+        </div>
+
+        <div class="section-title">Quick actions</div>
+        <div class="quick-actions">
+          <button class="qbtn qbtn-danger" id="captureBtn">
+            <span class="qbtn-icon">📷</span>Capture Photo
+          </button>
+          <button class="qbtn qbtn-ghost" id="goEvidenceBtn">
+            <span class="qbtn-icon">🗂</span>View Evidence
+          </button>
+        </div>
+
+        <div class="section-title">This device</div>
+        <div class="card">
+          <div class="row-data"><span class="k">NAME</span><span class="v" id="infoOwner">—</span></div>
+          <div class="row-data"><span class="k">DEVICE</span><span class="v" id="infoDevice">—</span></div>
+          <div class="row-data"><span class="k">REGISTERED</span><span class="v" id="infoRegistered">—</span></div>
+        </div>
+
+        <button class="btn btn-ghost" id="resetBtn" style="margin-top:14px; margin-bottom:18px;">Reset all data</button>
+      </div>
+
+      <!-- CAPTURING -->
+      <div class="view" data-view="capturing">
+        <div class="app-header">
+          <div class="eyebrow" style="color:var(--red);">Capturing evidence</div>
+          <div class="h1">Front camera + GPS</div>
+        </div>
+
+        <div class="feed" id="liveFeedWrap">
+          <video id="liveVideo" autoplay playsinline muted></video>
+          <canvas id="captureCanvas" style="display:none;"></canvas>
+          <div class="rec-badge"><span class="rec-dot"></span>FRONT CAM · LIVE</div>
+          <div class="crosshair"></div>
+          <div id="cameraFlash" style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 0.15s ease;z-index:10;"></div>
+        </div>
+
+        <button class="btn btn-danger" id="shutterBtn" disabled style="margin-top:6px;">Starting camera…</button>
+
+        <div class="card">
+          <div class="row-data"><span class="k">CAMERA</span><span class="v" id="camStatus" style="color:var(--amber);">Requesting access…</span></div>
+          <div class="row-data"><span class="k">LOCATION</span><span class="v" id="locStatus" style="color:var(--text-dim);">Waiting…</span></div>
+          <div class="row-data"><span class="k">SAVE</span><span class="v" id="saveStatus" style="color:var(--text-dim);">Waiting…</span></div>
+        </div>
+
+        <button class="btn btn-safe" id="cancelCaptureBtn">Cancel</button>
+        <div class="footer-note" id="captureFooterNote">Real webcam capture — your browser will ask permission.</div>
+      </div>
+
+      <!-- EVIDENCE LIST -->
+      <div class="view" data-view="evidence">
+        <div class="app-header">
+          <div class="eyebrow">Saved to this device</div>
+          <div class="h1">Evidence</div>
+        </div>
+        <div id="evidenceListWrap"></div>
+        <div class="empty-state" id="evidenceEmpty" style="display:none;">
+          No evidence captured yet.<br>Tap "Capture Photo" on the Dashboard.
+        </div>
+      </div>
+
+      <!-- EVIDENCE DETAIL -->
+      <div class="view" data-view="evidenceDetail">
+        <div class="app-header">
+          <div class="eyebrow" style="color:var(--blue);">Evidence detail</div>
+          <div class="h1" id="detailTime">—</div>
+        </div>
+        <div class="evidence-photo">
+          <img id="detailPhoto" />
+          <div class="evidence-tag" id="detailTag">Front cam</div>
+        </div>
+        <div class="card">
+          <div class="row-data"><span class="k">CAPTURED</span><span class="v" id="detailTimestamp">—</span></div>
+          <div class="row-data"><span class="k">LOCATION</span><span class="v" id="detailLocation">—</span></div>
+          <div class="row-data"><span class="k">RESOLUTION</span><span class="v" id="detailResolution">—</span></div>
+          <div class="row-data"><span class="k">DEVICE</span><span class="v" id="detailDevice">—</span></div>
+        </div>
+        <button class="btn btn-danger" id="deleteEvidenceBtn">Delete this evidence</button>
+        <button class="btn btn-ghost" id="backToEvidenceBtn">Back to list</button>
+      </div>
+
+    </div>
+
+    <div class="tabbar" id="tabbar" style="display:none;">
+      <div class="tab active" data-tab="dashboard">
+        <div class="tab-icon">⌂</div><div class="tab-label">Home</div>
+      </div>
+      <div class="tab" data-tab="evidence">
+        <div class="tab-icon">🗂</div><div class="tab-label">Evidence</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   DATABASE LAYER — real IndexedDB, two object stores:
+   "profile" (single registered device record) and
+   "evidence" (every captured item, newest first)
+   ========================================================= */
+const DB_NAME = 'sentinel_db';
+const DB_VERSION = 1;
+let db = null;
+
+function openDb(){
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('no indexeddb')); return; }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const _db = e.target.result;
+      if (!_db.objectStoreNames.contains('profile')) {
+        _db.createObjectStore('profile', { keyPath: 'id' });
+      }
+      if (!_db.objectStoreNames.contains('evidence')) {
+        const store = _db.createObjectStore('evidence', { keyPath: 'id', autoIncrement: true });
+        store.createIndex('byTimestamp', 'timestamp', { unique: false });
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbGetProfile(){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('profile', 'readonly');
+    const req = tx.objectStore('profile').get('current');
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbSaveProfile(profile){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('profile', 'readwrite');
+    tx.objectStore('profile').put({ id: 'current', ...profile });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function dbClearProfile(){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('profile', 'readwrite');
+    tx.objectStore('profile').delete('current');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function dbAddEvidence(item){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('evidence', 'readwrite');
+    const req = tx.objectStore('evidence').add(item);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbGetAllEvidence(){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('evidence', 'readonly');
+    const req = tx.objectStore('evidence').getAll();
+    req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.timestamp - a.timestamp));
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbGetEvidence(id){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('evidence', 'readonly');
+    const req = tx.objectStore('evidence').get(id);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbDeleteEvidence(id){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('evidence', 'readwrite');
+    tx.objectStore('evidence').delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function dbClearAll(){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['profile', 'evidence'], 'readwrite');
+    tx.objectStore('profile').clear();
+    tx.objectStore('evidence').clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/* =========================================================
+   UI STATE / NAVIGATION
+   ========================================================= */
+let currentProfile = null;
+let mediaStream = null;
+let pendingDetailId = null;
+
+function showToast(msg, kind){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function goView(name){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelector(`.view[data-view="${name}"]`)?.classList.add('active');
+  document.getElementById('content').scrollTop = 0;
+}
+
+function goTab(name){
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${name}"]`)?.classList.add('active');
+  goView(name);
+}
+
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+setInterval(updateClock, 30000);
+updateClock();
+
+function updateConnStatus(){
+  document.getElementById('connStatus').textContent = navigator.onLine ? 'Online' : 'Offline';
+}
+window.addEventListener('online', updateConnStatus);
+window.addEventListener('offline', updateConnStatus);
+updateConnStatus();
+
+/* =========================================================
+   REGISTRATION
+   ========================================================= */
+document.getElementById('registerBtn').addEventListener('click', async () => {
+  const name = document.getElementById('regName').value.trim();
+  const deviceName = document.getElementById('regDevice').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const errorEl = document.getElementById('regError');
+
+  if (!name || !deviceName || !email) {
+    errorEl.textContent = 'Please fill in all three fields.';
+    errorEl.style.display = 'block';
+    return;
+  }
+  if (!email.includes('@')) {
+    errorEl.textContent = 'Enter a valid email address.';
+    errorEl.style.display = 'block';
+    return;
+  }
+  errorEl.style.display = 'none';
+
+  const profile = {
+    name, deviceName, email,
+    registeredAt: Date.now(),
+    status: 'safe'
+  };
+
+  try {
+    await dbSaveProfile(profile);
+    currentProfile = profile;
+    enterDashboard();
+    showToast('Device registered', 'green');
+  } catch (err) {
+    errorEl.textContent = 'Could not save: ' + err.message;
+    errorEl.style.display = 'block';
+  }
+});
+
+/* =========================================================
+   DASHBOARD
+   ========================================================= */
+function enterDashboard(){
+  document.getElementById('tabbar').style.display = 'flex';
+  document.getElementById('dashEmail').textContent = currentProfile.email;
+  document.getElementById('dashDeviceName').textContent = currentProfile.deviceName;
+  document.getElementById('infoOwner').textContent = currentProfile.name;
+  document.getElementById('infoDevice').textContent = currentProfile.deviceName;
+  document.getElementById('infoRegistered').textContent = new Date(currentProfile.registeredAt).toLocaleString();
+  applyStatusUI();
+  refreshStats();
+  goTab('dashboard');
+}
+
+function applyStatusUI(){
+  const banner = document.getElementById('statusBanner');
+  const title = document.getElementById('statusTitle');
+  const sub = document.getElementById('statusSub');
+  if (currentProfile.status === 'stolen') {
+    banner.classList.add('stolen');
+    title.textContent = currentProfile.deviceName + ' marked stolen';
+    sub.textContent = 'Evidence is being collected';
+  } else {
+    banner.classList.remove('stolen');
+    title.textContent = currentProfile.deviceName + ' is safe';
+    sub.textContent = 'No active alert';
+  }
+}
+
+async function refreshStats(){
+  const all = await dbGetAllEvidence();
+  document.getElementById('alertCountStat').textContent = all.length;
+  document.getElementById('lastCaptureStat').textContent = all.length
+    ? timeAgo(all[0].timestamp)
+    : '—';
+}
+
+function timeAgo(ts){
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'now';
+  if (mins < 60) return mins + 'm ago';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + 'h ago';
+  return Math.floor(hrs / 24) + 'd ago';
+}
+
+document.getElementById('goEvidenceBtn').addEventListener('click', () => goTab('evidence'));
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => goTab(tab.dataset.tab));
+});
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  if (!confirm('This deletes your registration and all evidence on this device. Continue?')) return;
+  await dbClearAll();
+  currentProfile = null;
+  document.getElementById('tabbar').style.display = 'none';
+  document.getElementById('regName').value = '';
+  document.getElementById('regDevice').value = '';
+  document.getElementById('regEmail').value = '';
+  goView('register');
+  showToast('All data cleared', 'red');
+});
+
+/* =========================================================
+   CAPTURE FLOW — real getUserMedia + real geolocation
+   ========================================================= */
+document.getElementById('captureBtn').addEventListener('click', startCapture);
+document.getElementById('cancelCaptureBtn').addEventListener('click', () => {
+  stopMediaStream();
+  goTab('dashboard');
+});
+
+function describeMediaError(err){
+  switch (err.name) {
+    case 'NotAllowedError': return 'Permission denied';
+    case 'NotFoundError': return 'No camera found';
+    case 'NotReadableError': return 'Camera in use elsewhere';
+    case 'OverconstrainedError': return 'No matching camera';
+    case 'SecurityError': return 'Blocked (insecure context)';
+    default: return `Error: ${err.name}`;
+  }
+}
+
+function permissionHint(err){
+  const inIframe = window.self !== window.top;
+  if (inIframe && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+    return 'This page is running inside an embedded preview, which blocks camera access before any prompt can appear. Download this HTML file and open it in its own browser tab, then try again.';
+  }
+  switch (err.name) {
+    case 'NotAllowedError':
+      return 'Camera permission was denied. Click the camera/lock icon in your address bar, allow Camera, then try again.';
+    case 'NotFoundError':
+      return 'No camera was detected on this device.';
+    case 'NotReadableError':
+      return 'Another app or tab is already using the camera. Close it and try again.';
+    case 'SecurityError':
+      return 'This page must be served over HTTPS or localhost for camera access — not file:// directly in some browsers.';
+    default:
+      return `Camera access failed (${err.name}).`;
+  }
+}
+
+function stopMediaStream(){
+  if (mediaStream) {
+    mediaStream.getTracks().forEach(t => t.stop());
+    mediaStream = null;
+  }
+}
+
+async function startCapture(){
+  goView('capturing');
+  const camStatus = document.getElementById('camStatus');
+  const locStatus = document.getElementById('locStatus');
+  const saveStatus = document.getElementById('saveStatus');
+  const video = document.getElementById('liveVideo');
+  const shutterBtn = document.getElementById('shutterBtn');
+
+  camStatus.textContent = 'Requesting access…';
+  camStatus.style.color = 'var(--amber)';
+  locStatus.textContent = 'Waiting…';
+  locStatus.style.color = 'var(--text-dim)';
+  saveStatus.textContent = 'Waiting…';
+  saveStatus.style.color = 'var(--text-dim)';
+  shutterBtn.disabled = true;
+  shutterBtn.textContent = 'Starting camera…';
+
+  if (!window.isSecureContext) {
+    camStatus.textContent = 'Blocked: open via HTTPS or a local file:// tab';
+    camStatus.style.color = 'var(--red)';
+    shutterBtn.disabled = false;
+    shutterBtn.textContent = 'Try again';
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camStatus.textContent = 'Camera API blocked — must open as a real tab, not embedded preview';
+    camStatus.style.color = 'var(--red)';
+    shutterBtn.disabled = false;
+    shutterBtn.textContent = 'Try again';
+    return;
+  }
+
+  // Request camera
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+  } catch (err) {
+    camStatus.textContent = describeMediaError(err) + ' — ' + permissionHint(err);
+    camStatus.style.color = 'var(--red)';
+    shutterBtn.disabled = false;
+    shutterBtn.textContent = 'Try again';
+    return;
+  }
+
+  video.srcObject = mediaStream;
+
+  // Wait until video is genuinely playing and has real dimensions
+  await new Promise(resolve => {
+    const check = () => {
+      if (video.readyState >= 2 && video.videoWidth > 0) { resolve(); return; }
+      video.addEventListener('playing', resolve, { once: true });
+      video.play().catch(() => {});
+    };
+    video.addEventListener('loadedmetadata', check, { once: true });
+    // Fallback: if loadedmetadata already fired (stream was fast)
+    if (video.readyState >= 1) check();
+  });
+
+  // Extra 300ms so first frame is properly rendered
+  await new Promise(r => setTimeout(r, 300));
+
+  camStatus.textContent = `Live feed ready ✓ (${video.videoWidth}×${video.videoHeight})`;
+  camStatus.style.color = 'var(--green)';
+  shutterBtn.disabled = false;
+  shutterBtn.textContent = '📸  Take Photo';
+
+  // Kick off geolocation in parallel — don't block the camera feed
+  locStatus.textContent = 'Fetching GPS…';
+  locStatus.style.color = 'var(--amber)';
+  let coordsText = null;
+  const locationPromise = new Promise(resolve => {
+    if (!navigator.geolocation) { resolve(null); return; }
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve(`${pos.coords.latitude.toFixed(5)}°, ${pos.coords.longitude.toFixed(5)}°`),
+      err => resolve(null),
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  });
+
+  // Wait for shutter button click
+  await new Promise(resolve => {
+    shutterBtn.onclick = resolve;
+  });
+
+  shutterBtn.disabled = true;
+  shutterBtn.textContent = 'Capturing…';
+
+  // Draw the actual live frame at full video resolution
+  const canvas = document.getElementById('captureCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  // Mirror horizontally so it matches what the user sees (selfie-style)
+  ctx.save();
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
+  const photoDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+  // Flash effect
+  const flash = document.getElementById('cameraFlash');
+  flash.style.opacity = '1';
+  setTimeout(() => flash.style.opacity = '0', 150);
+
+  stopMediaStream();
+
+  // Resolve location (may already be done)
+  coordsText = await locationPromise;
+  if (coordsText) {
+    locStatus.textContent = coordsText + ' ✓';
+    locStatus.style.color = 'var(--green)';
+  } else {
+    locStatus.textContent = 'Location unavailable';
+    locStatus.style.color = 'var(--text-dim)';
+  }
+
+  // Verify we actually got a real image (not a blank canvas)
+  if (canvas.width === 0 || canvas.height === 0) {
+    saveStatus.textContent = 'Capture failed — video frame not ready';
+    saveStatus.style.color = 'var(--red)';
+    shutterBtn.disabled = false;
+    shutterBtn.textContent = 'Try again';
+    return;
+  }
+
+  saveStatus.textContent = 'Saving to IndexedDB…';
+  saveStatus.style.color = 'var(--amber)';
+
+  const evidenceItem = {
+    photoDataUrl,
+    location: coordsText,
+    timestamp: Date.now(),
+    deviceName: currentProfile.deviceName,
+    resolution: `${canvas.width}×${canvas.height}`
+  };
+
+  try {
+    const newId = await dbAddEvidence(evidenceItem);
+    saveStatus.textContent = 'Saved to local database ✓';
+    saveStatus.style.color = 'var(--green)';
+
+    // Update profile status
+    currentProfile.status = 'stolen';
+    await dbSaveProfile(currentProfile);
+
+    applyStatusUI();
+    await refreshStats();
+
+    await new Promise(r => setTimeout(r, 600));
+
+    showToast('Photo captured and saved', 'green');
+
+    // Switch to evidence tab and render
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('.tab[data-tab="evidence"]').classList.add('active');
+    goView('evidence');
+    document.getElementById('content').scrollTop = 0;
+    await renderEvidenceList();
+
+  } catch (err) {
+    saveStatus.textContent = 'Save failed: ' + err.message;
+    saveStatus.style.color = 'var(--red)';
+    shutterBtn.disabled = false;
+    shutterBtn.textContent = 'Try again';
+  }
+}
+
+/* =========================================================
+   EVIDENCE LIST + DETAIL
+   ========================================================= */
+async function renderEvidenceList(){
+  const wrap = document.getElementById('evidenceListWrap');
+  const empty = document.getElementById('evidenceEmpty');
+  const all = await dbGetAllEvidence();
+
+  if (!all.length) {
+    wrap.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  wrap.innerHTML = '';
+  all.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'timeline-item';
+    el.innerHTML = `
+      <div class="timeline-thumb"><img src="${item.photoDataUrl}" /></div>
+      <div class="timeline-content">
+        <div class="timeline-title">Capture · ${item.deviceName}</div>
+        <div class="timeline-meta">${new Date(item.timestamp).toLocaleString()}</div>
+        <div class="timeline-meta">${item.location || 'Location unavailable'}</div>
+      </div>
+    `;
+    el.addEventListener('click', () => openEvidenceDetail(item.id));
+    wrap.appendChild(el);
+  });
+}
+
+async function openEvidenceDetail(id){
+  const item = await dbGetEvidence(id);
+  if (!item) return;
+  pendingDetailId = id;
+
+  document.getElementById('detailPhoto').src = item.photoDataUrl;
+  document.getElementById('detailTime').textContent = new Date(item.timestamp).toLocaleTimeString();
+  document.getElementById('detailTag').textContent = 'Front cam · ' + new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('detailTimestamp').textContent = new Date(item.timestamp).toLocaleString();
+  document.getElementById('detailLocation').textContent = item.location || 'Unavailable';
+  document.getElementById('detailResolution').textContent = item.resolution || '—';
+  document.getElementById('detailDevice').textContent = item.deviceName;
+
+  goView('evidenceDetail');
+}
+
+document.getElementById('backToEvidenceBtn').addEventListener('click', async () => {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector('.tab[data-tab="evidence"]').classList.add('active');
+  goView('evidence');
+  await renderEvidenceList();
+});
+
+document.getElementById('deleteEvidenceBtn').addEventListener('click', async () => {
+  if (pendingDetailId == null) return;
+  if (!confirm('Delete this evidence item?')) return;
+  await dbDeleteEvidence(pendingDetailId);
+  pendingDetailId = null;
+  showToast('Evidence deleted', 'red');
+  await refreshStats();
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector('.tab[data-tab="evidence"]').classList.add('active');
+  goView('evidence');
+  await renderEvidenceList();
+});
+
+/* When evidence tab is opened via tabbar, always re-render */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', async () => {
+    if (tab.dataset.tab === 'evidence') {
+      await renderEvidenceList();
+    }
+  });
+});
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+(async function init(){
+  try {
+    db = await openDb();
+  } catch (err) {
+    document.getElementById('dbErrorBanner').classList.add('show');
+    return;
+  }
+
+  const profile = await dbGetProfile();
+  if (profile) {
+    currentProfile = profile;
+    enterDashboard();
+    await renderEvidenceList();
+  } else {
+    goView('register');
+  }
+})();
+</script>
+</body>
+</html>
